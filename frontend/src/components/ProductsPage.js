@@ -5,6 +5,7 @@ import Header from './Header';
 import Footer from './Footer';
 import { API_BASE_URL } from "./config";
 import { compareProductsForListing } from '../utils/productSorting';
+import { getProductPricing, hasValidSellingPrice } from '../utils/productPricing';
 import useBrandNames from '../hooks/useBrandNames';
 
 const ProductsPage = () => {
@@ -27,6 +28,8 @@ const ProductsPage = () => {
 
   // 🔹 New state for sorting
   const [sortOrder, setSortOrder] = useState('none');
+  const [pageSize, setPageSize] = useState(24);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Filters state (synced with URL)
   const [filters, setFilters] = useState({
@@ -83,11 +86,6 @@ const ProductsPage = () => {
     if (location.state?.selectedProductId) {
       const productId = location.state.selectedProductId;
       setHighlightedProduct(productId);
-
-      setTimeout(() => {
-        const element = productRefs.current[productId];
-        if (element) element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 0);
 
       setTimeout(() => setHighlightedProduct(null), 2500);
     }
@@ -457,6 +455,11 @@ const ProductsPage = () => {
       setTimeout(() => setMessage(''), 2000);
       return;
     }
+    if (!hasValidSellingPrice(product)) {
+      setMessage('This product does not have a valid price');
+      setTimeout(() => setMessage(''), 2000);
+      return;
+    }
 
     addToCart({ ...product, original_price: product.mrp || product.price }, 1);
   };
@@ -701,6 +704,37 @@ const ProductsPage = () => {
   return 0;
 });
 
+  const pageCount = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
+  const safeCurrentPage = Math.min(currentPage, pageCount);
+  const pageProducts = sortedProducts.slice((safeCurrentPage - 1) * pageSize, safeCurrentPage * pageSize);
+  const goToPage = (page) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [location.pathname, location.search, pageSize]);
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, pageCount));
+  }, [pageCount]);
+
+  useEffect(() => {
+    if (!highlightedProduct) return;
+    const productIndex = sortedProducts.findIndex(
+      (product) => String(product.id) === String(highlightedProduct)
+    );
+    if (productIndex >= 0) setCurrentPage(Math.floor(productIndex / pageSize) + 1);
+  }, [highlightedProduct, pageSize, products, location.search, sortOrder, filters]);
+
+  useEffect(() => {
+    if (!highlightedProduct) return;
+    const frame = window.requestAnimationFrame(() => {
+      productRefs.current[highlightedProduct]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [highlightedProduct, safeCurrentPage]);
 
   
 
@@ -875,7 +909,7 @@ const ProductsPage = () => {
                   {pageTitle}
                 </h2>
                 {/* 🔹 Sort By Dropdown  */}
-                <div className="flex items-center gap-2 text-base font-semibold text-[#1b3137] sm:text-lg">
+                <div className="flex flex-wrap items-center gap-2 text-base font-semibold text-[#1b3137] sm:text-lg">
                   <button
                     type="button"
                     onClick={() => setIsMobileFiltersOpen(true)}
@@ -892,6 +926,16 @@ const ProductsPage = () => {
                     <option value="none">Default</option>
                     <option value="lowToHigh">Price: Low to High</option>
                     <option value="highToLow">Price: High to Low</option>
+                  </select>
+                  <label htmlFor="products-page-size" className="text-sm">Per page:</label>
+                  <select
+                    id="products-page-size"
+                    value={pageSize}
+                    onChange={(event) => setPageSize(Number(event.target.value))}
+                    className="rounded-xl border border-[#bdd0d3] bg-[#f8f5ee] px-3 py-2 text-sm text-[#1b3137]"
+                  >
+                    <option value={24}>24</option>
+                    <option value={48}>48</option>
                   </select>
                 </div>
               </div>
@@ -936,7 +980,7 @@ const ProductsPage = () => {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                {sortedProducts.map((product) => (
+                {pageProducts.map((product) => (
                   <div
                     key={product.id}
                     ref={(el) => (productRefs.current[product.id] = el)}
@@ -968,9 +1012,9 @@ const ProductsPage = () => {
                     <div className="relative m-2 flex h-[160px] items-center justify-center rounded-xl border border-[#e2ebec] bg-[#f7fafb] p-2 sm:h-[180px]">
 
                       {/* 🔥 Discount badge from DB */}
-                      {product.discount_percent > 0 && (
+                      {Number(product.stock_quantity) > 0 && getProductPricing(product).discountPercent > 0 && (
                         <div className="absolute right-2 top-2 z-[6] rounded-full bg-gradient-to-r from-[#f01c71] to-[#ff4b92] px-2 py-1 text-[11px] font-bold leading-none text-white shadow-[0_6px_16px_rgba(240,28,113,0.28)]">
-                          {product.discount_percent}% OFF
+                          {getProductPricing(product).discountPercent}% OFF
                         </div>
                       )}
 
@@ -1020,22 +1064,22 @@ const ProductsPage = () => {
                       <div className=" pt-2.5">
                         <div className="flex items-end gap-1.5">
 
-                          {product.mrp && product.price && Number(product.mrp) > Number(product.price) ? (
+                          {getProductPricing(product).hasDiscount ? (
                             <>
                               {/* Final Price */}
                               <span className="text-[1.25rem] font-black tracking-tight text-[#1b3137]">
-                                ₹{product.price}
+                                ₹{getProductPricing(product).price}
                               </span>
 
                               {/* MRP Strike */}
                               <span className="pb-0.5 text-[0.8rem] text-[#888] line-through">
-                                ₹{product.mrp}
+                                ₹{getProductPricing(product).mrp}
                               </span>
                             </>
                           ) : (
                             /* No Discount → Show Only One Price */
                             <span className="text-[1.25rem] font-black tracking-tight text-[#1b3137]">
-                              ₹{product.price || product.mrp}
+                              {getProductPricing(product).price === null ? 'Price unavailable' : `₹${getProductPricing(product).price}`}
                             </span>
                           )}
                         </div>
@@ -1100,11 +1144,11 @@ const ProductsPage = () => {
                                 e.stopPropagation();
                                 handleAddToCart(product);
                               }}
-                              disabled={product.stock_quantity <= 0}
+                              disabled={product.stock_quantity <= 0 || !hasValidSellingPrice(product)}
                             >
                               {product.stock_quantity <= 0
                                 ? 'Out of Stock'
-                                : 'Add to Cart'}
+                                : hasValidSellingPrice(product) ? 'Add to Cart' : 'Price unavailable'}
                             </button>
                           )}
                         </div>
@@ -1112,6 +1156,34 @@ const ProductsPage = () => {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {sortedProducts.length > 0 && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 ring-1 ring-[#d8e5e7]">
+                <p className="text-sm text-[#5f6f72]">
+                  Showing {(safeCurrentPage - 1) * pageSize + 1}–{Math.min(safeCurrentPage * pageSize, sortedProducts.length)} of {sortedProducts.length}
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => goToPage(Math.max(1, safeCurrentPage - 1))}
+                    disabled={safeCurrentPage === 1}
+                    className="rounded-lg border border-[#bdd0d3] px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <span className="min-w-20 text-center text-sm font-semibold">
+                    Page {safeCurrentPage} of {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goToPage(Math.min(pageCount, safeCurrentPage + 1))}
+                    disabled={safeCurrentPage >= pageCount}
+                    className="rounded-lg border border-[#bdd0d3] px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
             )}
           </section>

@@ -5,6 +5,7 @@ import Footer from "./Footer";
 import axios from "axios";
 import { API_BASE_URL } from "./config";
 import AnnouncementEditor from "./announcementEditor";
+import FooterEditor from "./FooterEditor";
 import Select from "react-select";
 import { useCart } from "../context/CartContext";
 const getAdminHeaders = () => {
@@ -1118,6 +1119,16 @@ const handleBulkImageUpload = async (e) => {
 
  const handleAddProduct = async (e) =>{
   e.preventDefault();
+  const sellingPrice = Number(newProduct.product_price);
+  if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) {
+    showToast('⚠️ Price must be greater than zero', 'warn');
+    return;
+  }
+  const mrp = newProduct.mrp === '' ? null : Number(newProduct.mrp);
+  if (mrp !== null && (!Number.isFinite(mrp) || mrp <= 0)) {
+    showToast('⚠️ MRP must be greater than zero when provided', 'warn');
+    return;
+  }
   setLoading(true);
 
   try {
@@ -2486,6 +2497,7 @@ const validAdminTabs = [
   'stores',
   'about',
   'careers',
+  'footer',
   'categories',
   'bulkUploadHistory',
 ];
@@ -2631,6 +2643,13 @@ if (isVerifying) {
   onClick={() => switchAdminTab('careers')}
 >
   👔 Edit Careers Page
+</button>
+
+<button
+  className={`tab-btn rounded-full border border-blue-200 bg-white text-slate-700 ${activeTab === 'footer' ? 'active !border-blue-500 !bg-blue-600 !text-white shadow-lg shadow-blue-200' : ''}`}
+  onClick={() => switchAdminTab('footer')}
+>
+  🦶 Edit Footer
 </button>
 
 
@@ -2822,7 +2841,7 @@ if (isVerifying) {
                       value={newProduct.mrp}
                       onChange={handleNewProductChange}
                       placeholder="Enter MRP"
-                      min="0"
+                      min="0.01"
                       // required
                       className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                     />
@@ -2838,7 +2857,7 @@ if (isVerifying) {
                       onChange={handleNewProductChange}
                       placeholder="Enter Discount Percentage"
                       min="0"
-                      max="100"
+                      max="99.99"
                       // required
                       className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                     />
@@ -2854,8 +2873,8 @@ if (isVerifying) {
                       value={newProduct.product_price}
                       onChange={handleNewProductChange}
                       placeholder="Enter product price"
-                      step="0.00"
-                      min="0"
+                      step="0.01"
+                      min="0.01"
                       required
                       className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                     />
@@ -3710,6 +3729,10 @@ if (isVerifying) {
       {savingCareers ? "Saving..." : "Save Careers Page"}
     </button>
   </div>
+)}
+
+{activeTab === 'footer' && (
+  <FooterEditor getAdminHeaders={getAdminHeaders} showToast={showToast} />
 )}
 
 

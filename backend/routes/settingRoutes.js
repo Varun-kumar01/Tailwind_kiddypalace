@@ -4,6 +4,8 @@ const controller = require("../controllers/settingController");
 const { authenticateAdmin } = require("../middleware/adminAuth");
 
 // Back-compat single announcement
+router.get("/footer", controller.getFooter);
+router.put("/footer", authenticateAdmin, controller.updateFooter);
 router.get("/top-announcement", controller.getAnnouncement);
 router.post("/top-announcement", authenticateAdmin, controller.updateAnnouncement);
 

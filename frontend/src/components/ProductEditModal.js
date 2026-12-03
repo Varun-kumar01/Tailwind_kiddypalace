@@ -137,8 +137,17 @@ const ProductEditModal = ({ product, onClose, onSave }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
+    const sellingPrice = Number(formData.price);
+    if (!Number.isFinite(sellingPrice) || sellingPrice <= 0) {
+      setError('Price must be greater than zero.');
+      return;
+    }
+    if (formData.mrp !== '' && (!Number.isFinite(Number(formData.mrp)) || Number(formData.mrp) <= 0)) {
+      setError('MRP must be greater than zero when provided.');
+      return;
+    }
+    setLoading(true);
 
     try {
       // Get admin token - check multiple possible storage locations
@@ -309,17 +318,17 @@ const ProductEditModal = ({ product, onClose, onSave }) => {
 
             <div className="space-y-2">
               <label htmlFor="mrp" className="block text-sm font-semibold text-slate-700">MRP (₹)</label>
-              <input type="number" id="mrp" name="mrp" min="0" step="0.01" value={formData.mrp} onChange={handleChange} placeholder="Enter MRP" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+              <input type="number" id="mrp" name="mrp" min="0.01" step="0.01" value={formData.mrp} onChange={handleChange} placeholder="Enter MRP" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
             </div>
 
             <div className="space-y-2">
               <label htmlFor="price" className="block text-sm font-semibold text-slate-700">Price (₹)</label>
-              <input type="number" id="price" name="price" min="0" step="0.01" value={formData.price} onChange={handleChange} placeholder="Enter selling price" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+              <input type="number" id="price" name="price" min="0.01" step="0.01" value={formData.price} onChange={handleChange} placeholder="Enter selling price" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
             </div>
 
             <div className="space-y-2">
               <label htmlFor="discount" className="block text-sm font-semibold text-slate-700">Discount (%)</label>
-              <input type="number" id="discount" name="discount" min="0" max="100" step="0.01" value={formData.discount} onChange={handleChange} placeholder="Enter discount percentage" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
+              <input type="number" id="discount" name="discount" min="0" max="99.99" step="0.01" value={formData.discount} onChange={handleChange} placeholder="Enter discount percentage" className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
             </div>
           </div>
 

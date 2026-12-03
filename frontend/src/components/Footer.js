@@ -1,120 +1,138 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import logo from './assets/kp-logo.png';
+import footerDefaults from '../utils/footerConfig';
+import { API_BASE_URL } from './config';
+
+const mergeFooterSettings = (footer) => ({
+  ...footerDefaults,
+  ...footer,
+  infoLinks: Array.isArray(footer?.infoLinks) ? footer.infoLinks : footerDefaults.infoLinks,
+  quickLinks: Array.isArray(footer?.quickLinks) ? footer.quickLinks : footerDefaults.quickLinks,
+  policyLinks: Array.isArray(footer?.policyLinks) ? footer.policyLinks : footerDefaults.policyLinks,
+  contact: {
+    ...footerDefaults.contact,
+    ...footer?.contact,
+    storeLines: Array.isArray(footer?.contact?.storeLines)
+      ? footer.contact.storeLines
+      : footerDefaults.contact.storeLines,
+  },
+});
+
+const FooterLink = ({ item, className }) => (
+  <Link to={item.href} title={item.title} className={className}>
+    {item.label}
+  </Link>
+);
 
 const Footer = () => {
-  const navigate = useNavigate();
-  const currentYear = new Date().getFullYear();
+  const [footer, setFooter] = useState(footerDefaults);
+  const linkClass = 'text-left transition hover:translate-x-1 hover:text-white';
+  const listClass = 'space-y-1 text-xs leading-5';
+
+  useEffect(() => {
+    let active = true;
+    const fetchFooter = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/settings/footer`);
+        if (!response.ok) throw new Error(`Footer settings request failed: ${response.status}`);
+        const data = await response.json();
+        if (active && data.footer) setFooter(mergeFooterSettings(data.footer));
+      } catch (error) {
+        console.error('Failed to load footer settings:', error);
+      }
+    };
+
+    fetchFooter();
+    const updateFooter = (event) => {
+      if (event.detail) setFooter(mergeFooterSettings(event.detail));
+      else fetchFooter();
+    };
+    window.addEventListener('footer-updated', updateFooter);
+
+    return () => {
+      active = false;
+      window.removeEventListener('footer-updated', updateFooter);
+    };
+  }, []);
+
+  const contact = footer.contact;
 
   return (
     <footer className="bg-[#f01c71] text-white">
-      <div className="
-  mx-auto w-full 
-  max-w-[1400px] 
-  px-4 py-6 
-  sm:px-6 
-  lg:px-8
+      <div className="mx-auto w-full max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-3 xl:grid-cols-5 xl:gap-10">
+          <section className="col-span-2 md:col-span-1">
+            <img src={logo} alt="Kiddy Palace" className="mb-3 h-16 w-auto object-contain" />
+            <p className="text-xs leading-5">{footer.brandSummary}</p>
+          </section>
 
-    [@media(min-width:1920px)]:text-base
-    [@media(min-width:2560px)]:text-lg
-">
-        <div className="grid 
-grid-cols-2 
-md:grid-cols-3 
-lg:grid-cols-4 
-2xl:grid-cols-4 
-
-gap-6 lg:gap-10 2xl:gap-16
-justify-between">
           <section>
-            <h3 className="mb-2 inline-block border-b-2 border-white pb-1 text-sm  text-base
-    [@media(min-width:1920px)]:text-lg
-    [@media(min-width:2560px)]:text-xl font-semibold [@media(min-width:1920px)]:text-base 
-[@media(min-width:2560px)]:text-lg">Info</h3>
-            <ul className="space-y-0.5 text-xs">
-              <li>
-                <button type="button" onClick={() => navigate('/about')} className="text-left transition hover:translate-x-1 hover:text-white">
-                  About Us
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/careers')} className="text-left transition hover:translate-x-1 hover:text-white">
-                  Careers
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/stores')} className="text-left transition hover:translate-x-1 hover:text-white">
-                  Stores
-                </button>
-              </li>
+            <h3 className="mb-2 inline-block border-b-2 border-white pb-1 text-sm font-semibold">Info</h3>
+            <ul className={listClass}>
+              {footer.infoLinks.map((item, index) => (
+                <li key={`${item.href}-${index}`}><FooterLink item={item} className={linkClass} /></li>
+              ))}
             </ul>
           </section>
 
           <section>
-            <h3 className="mb-2 inline-block border-b-2 border-white pb-1 text-sm font-semibold [@media(min-width:1920px)]:text-sm 
-[@media(min-width:2560px)]:text-base">Quick Links</h3>
-            <ul className="space-y-1 text-xs">
-              <li><a href="/#faqs" className="transition hover:translate-x-1 hover:text-white">FAQs</a></li>
-              <li>
-                <button type="button" onClick={() => navigate('/products?new=true')} className="text-left transition hover:translate-x-1 hover:text-white">
-                  New Arrivals
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate('/products?discount=high')} className="text-left transition hover:translate-x-1 hover:text-white">
-                  Trending Products
-                </button>
-              </li>
-              <li><a href="/#corporate" className="transition hover:translate-x-1 hover:text-white">Corporate &amp; Bulk Purchasing</a></li>
+            <h3 className="mb-2 inline-block border-b-2 border-white pb-1 text-sm font-semibold">Quick Links</h3>
+            <ul className={listClass}>
+              {footer.quickLinks.map((item, index) => (
+                <li key={`${item.href}-${index}`}><FooterLink item={item} className={linkClass} /></li>
+              ))}
             </ul>
           </section>
 
           <section>
             <h3 className="mb-2 inline-block border-b-2 border-white pb-1 text-sm font-semibold">Policies</h3>
-            <ul className="space-y-1 text-xs">
-              <li><a href="/#disclaimer" className="transition hover:translate-x-1 hover:text-white">Disclaimer</a></li>
-              <li><a href="/#privacy" className="transition hover:translate-x-1 hover:text-white">Privacy Policy</a></li>
-              <li><a href="/#shipping" className="transition hover:translate-x-1 hover:text-white">Shipping Policy</a></li>
-              <li><a href="/#terms" className="transition hover:translate-x-1 hover:text-white">Terms &amp; Conditions</a></li>
-              <li><a href="/#refund" className="transition hover:translate-x-1 hover:text-white">Refund &amp; Cancellation Policy</a></li>
+            <ul className={listClass}>
+              {footer.policyLinks.map((item, index) => (
+                <li key={`${item.href}-${index}`}><FooterLink item={item} className={linkClass} /></li>
+              ))}
             </ul>
           </section>
 
-          <section>
+          <section className="col-span-2 md:col-span-1">
             <h3 className="mb-2 inline-block border-b-2 border-white pb-1 text-sm font-semibold">Contact Us</h3>
-            <ul className="space-y-1 text-xs">
-              <li className="flex items-start gap-3">
+            <ul className={listClass}>
+              <li className="flex items-start gap-2">
                 <FaPhoneAlt className="mt-1 shrink-0" />
-                <a href="tel:+91 7075 004 435" className="transition hover:translate-x-1 hover:text-white">
-                  +91 7075 004 435
-                </a>
+                <span>
+                  <span className="font-semibold">{contact.customerCareLabel}</span>{' '}
+                  <a href={`tel:${contact.customerCarePhone.replace(/[^\d+]/g, '')}`} className={linkClass}>
+                    {contact.customerCarePhone}
+                  </a>
+                </span>
               </li>
-              <li className="flex items-start gap-3">
+              <li className="flex items-start gap-2">
                 <FaEnvelope className="mt-1 shrink-0" />
-                <a href="mailto:kiddypalace@ecommerce.com" className="transition hover:translate-x-1 hover:text-white">
-                  kiddypalace.ind@gmail.com
-                </a>
+                <span>
+                  <span className="font-semibold">{contact.emailLabel}</span>{' '}
+                  <a href={`mailto:${contact.email}`} className={linkClass}>{contact.email}</a>
+                </span>
               </li>
-              <li className="space-y-2">
-                <a href="https://www.google.com/maps/place/Kiddy+Palace/@17.3978487,78.3547602,16.5z/data=!4m6!3m5!1s0x3bcb95c3dbdd0f51:0x42383722cfa45db3!8m2!3d17.3952293!4d78.3536138!16s%2Fg%2F11yn2l60y2" target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 transition hover:translate-x-1 hover:text-white">
-                  <FaMapMarkerAlt className="mt-1 shrink-0" />
-                  <span>Narsingi - 70750 04435</span>
-                </a>
-                <a href="https://maps.app.goo.gl/GhHuPQJrWw1n2XF98" target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 transition hover:translate-x-1 hover:text-white">
-                  <FaMapMarkerAlt className="mt-1 shrink-0" />
-                  <span>Nanakramguda - 92912 55974</span>
-                </a>
-                <a href="https://maps.app.goo.gl/F2n5Bmf44XNTkgTG9" target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 transition hover:translate-x-1 hover:text-white">
-                  <FaMapMarkerAlt className="mt-1 shrink-0" />
-                  <span>Nallagandla - 70758 84435</span>
-                </a>
+              <li className="pt-1">
+                <span className="font-semibold">
+                  {contact.storeLinesLabel} ({contact.storeHours}):
+                </span>
               </li>
+              {contact.storeLines.map((line, index) => (
+                <li key={`${line.label}-${index}`} className="flex items-start gap-2">
+                  <FaMapMarkerAlt className="mt-1 shrink-0" />
+                  <a href={`tel:${line.phone.replace(/[^\d+]/g, '')}`} className={linkClass}>
+                    {line.label}: {line.phone}
+                  </a>
+                </li>
+              ))}
             </ul>
           </section>
         </div>
 
-        <div className="mt-3 border-t border-white/15 pt-2 text-xs text-[#ffeaf5]">
-          <p>© {currentYear} kiddypalace. All rights reserved.</p>
+        <div className="mt-6 border-t border-white/15 pt-3 text-xs text-[#ffeaf5]">
+          <p>{footer.copyright}</p>
         </div>
       </div>
     </footer>

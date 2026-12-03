@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { Search, ShoppingCart, User, Home, MapPin, ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
 import logo from '../components/assets/kp-logo.png';
@@ -7,6 +7,7 @@ import { API_BASE_URL } from './config';
 
 const Header = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { getCartItemCount } = useCart();
   const [user, setUser] = useState(null);
   const [adminUser, setAdminUser] = useState(null);
@@ -230,6 +231,27 @@ useEffect(() => {
       // ignore session storage issues
     }
   }, [searchQuery, searchOpen]);
+
+  useEffect(() => {
+    const isSearchResultsPage =
+      location.pathname === '/products' &&
+      new URLSearchParams(location.search).has('search');
+
+    if (isSearchResultsPage) return;
+
+    if (typingTimer.current) {
+      window.clearTimeout(typingTimer.current);
+      typingTimer.current = null;
+    }
+    setSearchOpen(false);
+    setSearchQuery('');
+    try {
+      sessionStorage.removeItem('header.searchQuery');
+      sessionStorage.removeItem('header.searchOpen');
+    } catch (error) {
+      console.error('Failed to clear saved search state:', error);
+    }
+  }, [location.pathname, location.search]);
 
   useEffect(() => () => {
     if (typingTimer.current) {
@@ -615,7 +637,10 @@ useEffect(() => {
           <div className="icon search-icon relative inline-flex cursor-pointer items-center justify-center rounded-xl p-1.5 text-[#273c2e] transition hover:bg-[#fff7eb]" onClick={() => setSearchOpen((previous) => !previous)}>
             <Search size={21} />
             {searchOpen && (
-              <div className="mini-search absolute right-4 top-[calc(100%+0.5rem)] z-50 rounded-2xl bg-white p-2 shadow-soft ring-1 ring-black/5">
+              <div
+                className="mini-search absolute right-4 top-[calc(100%+0.5rem)] z-50 rounded-2xl bg-white p-2 shadow-soft ring-1 ring-black/5"
+                onClick={(event) => event.stopPropagation()}
+              >
                 <input
                   type="text"
                   placeholder="Search..."

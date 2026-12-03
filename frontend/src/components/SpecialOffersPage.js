@@ -5,6 +5,7 @@ import Header from './Header';
 import Footer from './Footer';
 import { API_BASE_URL } from "./config";
 import { compareProductsForListing } from '../utils/productSorting';
+import { getProductPricing, hasValidSellingPrice } from '../utils/productPricing';
 import useBrandNames from '../hooks/useBrandNames';
 
 const ProductsPage = () => {
@@ -426,6 +427,11 @@ const ProductsPage = () => {
   const handleAddToCart = (product) => {
     if (product.stock_quantity <= 0) {
       setMessage('This product is out of stock');
+      setTimeout(() => setMessage(''), 2000);
+      return;
+    }
+    if (!hasValidSellingPrice(product)) {
+      setMessage('This product does not have a valid price');
       setTimeout(() => setMessage(''), 2000);
       return;
     }
@@ -900,9 +906,9 @@ const ProductsPage = () => {
                     <div className="relative m-2 flex h-[160px] items-center justify-center rounded-xl border border-[#e2ebec] bg-[#f7fafb] p-2 sm:h-[180px]">
 
                       {/* 🔥 Discount badge from DB */}
-                      {product.discount_percent > 0 && (
+                      {Number(product.stock_quantity) > 0 && getProductPricing(product).discountPercent > 0 && (
                         <div className="absolute right-2 top-2 z-[6] rounded-full bg-gradient-to-r from-[#f01c71] to-[#ff4b92] px-2 py-1 text-[11px] font-bold leading-none text-white shadow-[0_6px_16px_rgba(240,28,113,0.28)]">
-                          {product.discount_percent}% OFF
+                          {getProductPricing(product).discountPercent}% OFF
                         </div>
                       )}
 
@@ -952,22 +958,22 @@ const ProductsPage = () => {
                       <div className=" pt-2.5">
                         <div className="flex items-end gap-1.5">
 
-                          {product.mrp && product.price && Number(product.mrp) > Number(product.price) ? (
+                          {getProductPricing(product).hasDiscount ? (
                             <>
                               {/* Final Price */}
                               <span className="text-[1.25rem] font-black tracking-tight text-[#1b3137]">
-                                ₹{product.price}
+                                ₹{getProductPricing(product).price}
                               </span>
 
                               {/* MRP Strike */}
                               <span className="pb-0.5 text-[0.8rem] text-[#888] line-through">
-                                ₹{product.mrp}
+                                ₹{getProductPricing(product).mrp}
                               </span>
                             </>
                           ) : (
                             /* No Discount → Show Only One Price */
                             <span className="text-[1.25rem] font-black tracking-tight text-[#1b3137]">
-                              ₹{product.price || product.mrp}
+                              {getProductPricing(product).price === null ? 'Price unavailable' : `₹${getProductPricing(product).price}`}
                             </span>
                           )}
                         </div>
@@ -1032,11 +1038,11 @@ const ProductsPage = () => {
                                 e.stopPropagation();
                                 handleAddToCart(product);
                               }}
-                              disabled={product.stock_quantity <= 0}
+                              disabled={product.stock_quantity <= 0 || !hasValidSellingPrice(product)}
                             >
                               {product.stock_quantity <= 0
                                 ? 'Out of Stock'
-                                : 'Add to Cart'}
+                                : hasValidSellingPrice(product) ? 'Add to Cart' : 'Price unavailable'}
                             </button>
                           )}
                         </div>

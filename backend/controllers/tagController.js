@@ -11,7 +11,12 @@ const db = require('../config/db'); // <-- CHANGE THIS LINE if your path/name di
 exports.getAllTags = async (req, res) => {
   try {
     const [rows] = await db.query('SELECT * FROM tags ORDER BY sort_order ASC, id ASC');
-    return res.json({ success: true, tags: rows });
+    const tags = rows.map((tag) => (
+      String(tag.name).trim().toLowerCase() === 'harry porter'
+        ? { ...tag, name: 'Harry Potter', slug: 'harry-potter' }
+        : tag
+    ));
+    return res.json({ success: true, tags });
   } catch (error) {
     console.error('Error fetching tags:', error);
     return res.status(500).json({ success: false, message: 'Failed to fetch tags' });

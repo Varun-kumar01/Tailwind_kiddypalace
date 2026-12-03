@@ -430,9 +430,18 @@ exports.getProductById = async (req, res) => {
       brand_name, is_new_arrival
     } = req.body;
 
-    if (!name || !price) {
-      return res.status(400).json({ error: "Name and price are required" });
+    const sellingPrice = Number(price);
+    const hasMrp = mrp !== undefined && mrp !== null && mrp !== "";
+    const listPrice = hasMrp ? Number(mrp) : null;
+    if (!name || !Number.isFinite(sellingPrice) || sellingPrice <= 0) {
+      return res.status(400).json({ error: "Name is required and price must be greater than zero" });
     }
+    if (hasMrp && (!Number.isFinite(listPrice) || listPrice <= 0)) {
+      return res.status(400).json({ error: "MRP must be greater than zero when provided" });
+    }
+    const calculatedDiscount = listPrice > sellingPrice
+      ? Number((((listPrice - sellingPrice) / listPrice) * 100).toFixed(2))
+      : 0;
 
     let uploadedImages = [];
     if (Array.isArray(req.files)) uploadedImages = req.files;
@@ -450,7 +459,7 @@ exports.getProductById = async (req, res) => {
        brand_name, is_new_arrival)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        name, product_code, description || "", mrp, discount, price, image_url,
+        name, product_code, description || "", listPrice, calculatedDiscount, sellingPrice, image_url,
         category_id || null, subcategory_id || null, sub_subcategory_id || null, stock_quantity || 0,
         age_range || "", gender || "", brand_name || "", is_new_arrival ? 1 : 0
       ]
@@ -1397,6 +1406,16 @@ exports.updateProductDetails = async (req, res) => {
     const incomingPrice = (typeof req.body.price !== 'undefined' && req.body.price !== null && req.body.price !== '') ? Number(req.body.price) : null;
     const incomingDiscount = (typeof discount !== 'undefined' && discount !== null && discount !== '') ? Number(discount) : null;
 
+    if (incomingPrice !== null && (!Number.isFinite(incomingPrice) || incomingPrice <= 0)) {
+      return res.status(400).json({ success: false, message: 'Price must be greater than zero' });
+    }
+    if (incomingMrp !== null && (!Number.isFinite(incomingMrp) || incomingMrp <= 0)) {
+      return res.status(400).json({ success: false, message: 'MRP must be greater than zero when provided' });
+    }
+    if (incomingDiscount !== null && (!Number.isFinite(incomingDiscount) || incomingDiscount < 0 || incomingDiscount >= 100)) {
+      return res.status(400).json({ success: false, message: 'Discount must be between 0 and 99.99 percent' });
+    }
+
     const currentProduct = products[0] || {};
     const currentMrp = currentProduct.mrp ? Number(currentProduct.mrp) : null;
     const currentPrice = currentProduct.price ? Number(currentProduct.price) : null;
@@ -1425,9 +1444,14 @@ exports.updateProductDetails = async (req, res) => {
     }
 
     // Final safety: ensure numbers or null
-    const finalMrp = (!isNaN(mrpToSave) && mrpToSave != null) ? mrpToSave : null;
-    const finalPrice = (!isNaN(priceToSave) && priceToSave != null) ? priceToSave : null;
-    const finalDiscount = (discountToSave != null && !isNaN(discountToSave)) ? discountToSave : 0;
+    const finalMrp = (Number.isFinite(mrpToSave) && mrpToSave > 0) ? mrpToSave : null;
+    const finalPrice = (Number.isFinite(priceToSave) && priceToSave > 0) ? priceToSave : null;
+    if (finalPrice === null) {
+      return res.status(400).json({ success: false, message: 'Price must be greater than zero' });
+    }
+    const finalDiscount = finalMrp !== null && finalMrp > finalPrice
+      ? Number((((finalMrp - finalPrice) / finalMrp) * 100).toFixed(2))
+      : 0;
 
     // Persist all fields (mrp, price, discount) along with other details
     await db.query(
@@ -2936,9 +2960,21 @@ exports.uploadProductsFromExcelV2 = async (req, res) => {
 
       const name = String(row.name || "").trim();
       const description = row.description !== undefined ? String(row.description) : null;
-      const mrp = row.mrp !== undefined ? Number(row.mrp) : null;
-      const discount = row.discount !== undefined ? Number(row.discount) : null;
+      const mrp = row.mrp !== undefined && String(row.mrp).trim() !== '' ? Number(row.mrp) : null;
+      let discount = row.discount !== undefined ? Number(row.discount) : null;
       const price = row.price !== undefined ? Number(row.price) : null;
+
+      if (!Number.isFinite(price) || price <= 0) {
+        unprocessedProducts.push({ rowNumber, product_code, reason: 'price must be greater than zero', row });
+        continue;
+      }
+      if (mrp !== null && (!Number.isFinite(mrp) || mrp <= 0)) {
+        unprocessedProducts.push({ rowNumber, product_code, reason: 'MRP must be greater than zero when provided', row });
+        continue;
+      }
+      discount = mrp !== null && mrp > price
+        ? Number((((mrp - price) / mrp) * 100).toFixed(2))
+        : 0;
 
       let category_id = row.category_id !== undefined && row.category_id !== "" ? Number(row.category_id) :
         row.category !== undefined && row.category !== "" ? Number(row.category) : null;

@@ -6,6 +6,7 @@ import Header from './Header';
 import Footer from './Footer';   
 import ProductEditModal from './ProductEditModal';
 import { API_BASE_URL } from "./config";
+import { getProductPricing, hasValidSellingPrice } from '../utils/productPricing';
 
 
 const ProductDetails = () => {
@@ -524,18 +525,19 @@ const handleClearMainImage = async () => {
 
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 {(() => {
-                  const mrp = Number(product.mrp);
-                  const price = Number(product.price);
-                  if (mrp && price && mrp > price) {
+                  const { mrp, price, hasDiscount } = getProductPricing(product);
+                  if (hasDiscount) {
                     const discountPercent = Math.round(((mrp - price) / mrp) * 100);
                     const saved = mrp - price;
                     return (
                       <>
                         <span className="text-3xl font-black text-slate-900">₹{price.toFixed(2)}</span>
                         <span className="text-lg text-slate-400 line-through">MRP ₹{mrp.toFixed(2)}</span>
-                        <span className="rounded-full bg-[#e8f1ff] px-3 py-1 text-sm font-bold text-[#2e79e3]">
-                          {discountPercent}% off
-                        </span>
+                        {Number(product.stock_quantity) > 0 ? (
+                          <span className="rounded-full bg-[#e8f1ff] px-3 py-1 text-sm font-bold text-[#2e79e3]">
+                            {discountPercent}% off
+                          </span>
+                        ) : null}
                         <span className="text-sm font-bold text-[#2e79e3]">
                           You Saved (₹{saved.toFixed(0)})
                         </span>
@@ -543,7 +545,11 @@ const handleClearMainImage = async () => {
                     );
                   }
 
-                  return <span className="text-3xl font-black text-slate-900">₹{mrp || price}</span>;
+                  return (
+                    <span className="text-3xl font-black text-slate-900">
+                      {price === null ? 'Price unavailable' : `₹${price}`}
+                    </span>
+                  );
                 })()}
               </div>
 
@@ -559,7 +565,7 @@ const handleClearMainImage = async () => {
               </div>
 
               <div className="mt-6 flex w-full flex-wrap items-center gap-3">
-                {product.stock_quantity > 0 ? (
+                {product.stock_quantity > 0 && hasValidSellingPrice(product) ? (
                   <>
                     <div className="flex h-11 w-[110px] items-center gap-2">
                       {!isInCartMode ? (
@@ -611,6 +617,10 @@ const handleClearMainImage = async () => {
                       </button>
                     </div>
                   </>
+                ) : product.stock_quantity > 0 ? (
+                  <button type="button" disabled className="rounded-xl bg-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">
+                    Price unavailable
+                  </button>
                 ) : null}
                 {isAdminLoggedIn && (
                   <button

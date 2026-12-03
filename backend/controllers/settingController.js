@@ -47,6 +47,73 @@ exports.getAnnouncement = async (req, res) => {
   }
 };
 
+exports.getFooter = async (req, res) => {
+  try {
+    const settings = await readSettings();
+    res.json({ footer: settings.footer || null });
+  } catch (err) {
+    console.error("Error reading footer settings:", err);
+    res.status(500).json({ error: "Failed to read footer settings" });
+  }
+};
+
+exports.updateFooter = async (req, res) => {
+  try {
+    const { footer } = req.body;
+    if (
+      !footer ||
+      typeof footer !== "object" ||
+      Array.isArray(footer) ||
+      typeof footer.brandSummary !== "string" ||
+      !Array.isArray(footer.infoLinks) ||
+      !Array.isArray(footer.quickLinks) ||
+      !Array.isArray(footer.policyLinks) ||
+      !footer.contact ||
+      typeof footer.contact !== "object" ||
+      !Array.isArray(footer.contact.storeLines) ||
+      typeof footer.copyright !== "string"
+    ) {
+      return res.status(400).json({ error: "Invalid footer settings" });
+    }
+
+    const validLink = (link) =>
+      link &&
+      typeof link.label === "string" &&
+      typeof link.href === "string" &&
+      typeof link.title === "string";
+    const validContact =
+      typeof footer.contact.customerCareLabel === "string" &&
+      typeof footer.contact.customerCarePhone === "string" &&
+      typeof footer.contact.emailLabel === "string" &&
+      typeof footer.contact.email === "string" &&
+      typeof footer.contact.storeLinesLabel === "string" &&
+      typeof footer.contact.storeHours === "string" &&
+      footer.contact.storeLines.every(
+        (line) =>
+          line &&
+          typeof line.label === "string" &&
+          typeof line.phone === "string"
+      );
+
+    if (
+      !footer.infoLinks.every(validLink) ||
+      !footer.quickLinks.every(validLink) ||
+      !footer.policyLinks.every(validLink) ||
+      !validContact
+    ) {
+      return res.status(400).json({ error: "Invalid footer settings fields" });
+    }
+
+    const settings = await readSettings();
+    settings.footer = footer;
+    await writeSettings(settings);
+    res.json({ success: true, footer });
+  } catch (err) {
+    console.error("Error updating footer settings:", err);
+    res.status(500).json({ error: "Failed to update footer settings" });
+  }
+};
+
 // New: return full list + settings
 exports.getAnnouncements = async (req, res) => {
   try {

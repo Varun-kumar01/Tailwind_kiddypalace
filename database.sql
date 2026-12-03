@@ -476,7 +476,7 @@ CREATE TABLE `stores` (
 
 LOCK TABLES `stores` WRITE;
 /*!40000 ALTER TABLE `stores` DISABLE KEYS */;
-INSERT INTO `stores` VALUES (1,'Kiddy Palace Nallagandla','F Block, Basement 1, Pillar No F3, Aparna Cyberlife, Nallagandla','Hyderabad','Telangana','500019','+91 7075884435','kdp.aclc@gmail.com',NULL,NULL,'/uploads/stores/1775814293939-580456888.jpeg',NULL,'2026-03-06 06:15:02'),(2,'Kiddy Palace Nanakramguda','Ground Floor, D Block, Lansum Etania, Nanakramguda','Hyderabad','Telangana','500089','+91 9291255974','kdp.lec@gmail.com',NULL,NULL,'/uploads/stores/1775814272355-286173305.jpeg',NULL,'2026-03-06 06:17:30'),(3,'Kidddy Palace Narsingi','Plot No-96, Muppas Road, Opp. Rajapushpa Provincia, Narsingi','Hyderabad','Telangana.','500089','+91 7075004435','kdp.nsg@gmail.com',NULL,NULL,'/uploads/stores/1772883855228-248368144.jpeg',NULL,'2026-03-07 11:17:37');
+INSERT INTO `stores` VALUES (1,'Kiddy Palace Nallagandla','F Block, Basement 1, Pillar No F3, Aparna Cyberlife, Nallagandla','Hyderabad','Telangana','500019','+91 7075884435','kdp.aclc@gmail.com',NULL,NULL,'/uploads/stores/1775814293939-580456888.jpeg',NULL,'2026-03-06 06:15:02'),(2,'Kiddy Palace Nanakramguda','Ground Floor, D Block, Lansum Etania, Nanakramguda','Hyderabad','Telangana','500089','+91 9291255974','kdp.lec@gmail.com',NULL,NULL,'/uploads/stores/1775814272355-286173305.jpeg',NULL,'2026-03-06 06:17:30'),(3,'Kiddy Palace Narsingi','Plot No-96, Muppas Road, Opp. Rajapushpa Provincia, Narsingi','Hyderabad','Telangana.','500089','+91 7075004435','kdp.nsg@gmail.com',NULL,NULL,'/uploads/stores/1772883855228-248368144.jpeg',NULL,'2026-03-07 11:17:37');
 /*!40000 ALTER TABLE `stores` ENABLE KEYS */;
 UNLOCK TABLES;
 

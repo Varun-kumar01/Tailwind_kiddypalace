@@ -1,3 +1,4 @@
+
 import { compareProductsForListing, sortProductsForListing } from './productSorting';
 
 describe('product listing order', () => {

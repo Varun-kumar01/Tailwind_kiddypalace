@@ -4,6 +4,7 @@ import Header from './Header';
 import Footer from './Footer';
 import { API_BASE_URL } from './config';
 import { sortProductsForListing } from '../utils/productSorting';
+import { getProductPricing } from '../utils/productPricing';
 import slide1 from '../components/assets/slides/slide1.jpg';
 import slide2 from '../components/assets/slides/slide2.jpg';
 import slide3 from '../components/assets/slides/slide3.jpg';
@@ -26,6 +27,8 @@ import cat8 from '../components/assets/slides/Educational Meterials.jpg';
 import cat9 from '../components/assets/slides/Files   folder.jpg';
 
 const categoryImages = [cat1, cat2, cat3, cat4, cat5, cat6, cat7, cat8, cat9];
+const normalizeKnownProductName = (name) =>
+  String(name || '').replace(/\bHARRY\s+PORTER\b/ig, 'Harry Potter');
 
 const prices = [
   { label: '₹99', maxPrice: 99 },
@@ -487,22 +490,24 @@ flex-shrink-0 snap-start rounded-3xl border-2 border-[#ccdfe2] ${age.bgClass} p-
                 onClick={() => navigate(`/product/${item.id}`)}
                 className="relative flex h-full flex-col rounded-lg sm:rounded-xl lg:rounded-2xl border-2 border-[#ccdfe2] bg-white p-2.5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
               >
-                {item.discount_percent > 0 ? (
+                {Number(item.stock_quantity) > 0 && getProductPricing(item).discountPercent > 0 ? (
                   <span className="absolute right-3 top-3 rounded-full bg-gradient-to-r from-[#f01c71] to-[#ff4b92] px-3 py-1 text-[11px] font-bold text-white shadow-[0_6px_16px_rgba(240,28,113,0.28)]">
-                    {item.discount_percent}% OFF
+                    {getProductPricing(item).discountPercent}% OFF
                   </span>
                 ) : null}
                <div className="h-40 w-full flex items-center justify-center bg-white rounded-lg sm:rounded-lg lg:rounded-xl p-2">
   <img
     src={item.image_url ? `${API_BASE_URL}${item.image_url}` : '/placeholder-product.png'}
-    alt={item.name}
+    alt={normalizeKnownProductName(item.name)}
     loading="lazy"
     className="max-h-full max-w-full object-contain"
   />
 </div>
                 <div className="mt-4 space-y-1.5">
-                  <h3 className="line-clamp-2 text-sm font-semibold leading-5 text-[#1b3137]">{item.name}</h3>
-                  <p className="text-base font-bold text-[#0f6a73]">₹{item.price}</p>
+                  <h3 className="line-clamp-2 text-sm font-semibold leading-5 text-[#1b3137]">{normalizeKnownProductName(item.name)}</h3>
+                  <p className="text-base font-bold text-[#0f6a73]">
+                    {getProductPricing(item).price === null ? 'Price unavailable' : `₹${getProductPricing(item).price}`}
+                  </p>
                 </div>
               </button>
             ))}
@@ -573,16 +578,16 @@ flex-shrink-0 snap-start rounded-3xl border-2 border-[#ccdfe2] ${age.bgClass} p-
       onClick={() => navigate(`/product/${item.id}`)}
       className="relative flex h-full flex-col rounded-lg sm:rounded-xl lg:rounded-2xl border-2 border-[#ccdfe2] bg-white p-2.5 text-left shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
     >
-      {item.discount_percent > 0 && (
+      {Number(item.stock_quantity) > 0 && getProductPricing(item).discountPercent > 0 && (
         <span className="absolute right-3 top-3 rounded-full bg-gradient-to-r from-[#f01c71] to-[#ff4b92] px-3 py-1 text-[11px] font-bold text-white shadow-[0_6px_16px_rgba(240,28,113,0.28)]">
-          {item.discount_percent}% OFF
+          {getProductPricing(item).discountPercent}% OFF
         </span>
       )}
 
       <div className="h-40 w-full flex items-center justify-center bg-white rounded-lg p-2">
         <img
           src={item.image_url ? `${API_BASE_URL}${item.image_url}` : "/placeholder-product.png"}
-          alt={item.name}
+          alt={normalizeKnownProductName(item.name)}
           loading="lazy"
           className="max-h-full max-w-full object-contain"
         />
@@ -590,10 +595,10 @@ flex-shrink-0 snap-start rounded-3xl border-2 border-[#ccdfe2] ${age.bgClass} p-
 
       <div className="mt-4 space-y-1.5">
         <h3 className="line-clamp-2 text-sm font-semibold leading-5 text-[#1b3137]">
-          {item.name}
+          {normalizeKnownProductName(item.name)}
         </h3>
         <p className="text-base font-bold text-[#0f6a73]">
-          ₹{item.price}
+          {getProductPricing(item).price === null ? 'Price unavailable' : `₹${getProductPricing(item).price}`}
         </p>
       </div>
     </button>
@@ -620,7 +625,9 @@ flex-shrink-0 snap-start rounded-3xl border-2 border-[#ccdfe2] ${age.bgClass} p-
               <div ref={characterScrollRef} className="  no-scrollbar flex gap-4 sm:gap-5 lg:gap-6 xl:gap-8 2xl:gap-10
   overflow-x-auto px-3 sm:px-4 xl:px-10 2xl:px-16
   scroll-smooth px-3 pb-2 scroll-smooth [scroll-padding-inline:0.125rem] sm:px-4 sm:[scroll-padding-inline:1rem] lg:px-6 lg:[scroll-padding-inline:1.5rem]">
-                {tags.map((character) => (
+                {tags.map((character) => {
+                  const displayName = normalizeKnownProductName(character.name);
+                  return (
                   <button
                     key={character.id}
                     data-scroll-card="true"
@@ -631,7 +638,7 @@ flex-shrink-0 snap-start rounded-3xl border-2 border-[#ccdfe2] ${age.bgClass} p-
                     {character.image ? (
                       <img
                         src={`${API_BASE_URL}${character.image}`}
-                        alt={character.name}
+                        alt={displayName}
                         onError={(event) => {
                           event.currentTarget.src = barbie;
                         }}
@@ -642,9 +649,10 @@ flex-shrink-0 snap-start rounded-3xl border-2 border-[#ccdfe2] ${age.bgClass} p-
                         No Image
                       </div>
                     )}
-                    <p className="mt-4 min-h-[2.5rem] text-sm font-bold uppercase tracking-wide text-[#1b3137]">{character.name}</p>
+                    <p className="mt-4 min-h-[2.5rem] text-sm font-bold uppercase tracking-wide text-[#1b3137]">{displayName}</p>
                   </button>
-                ))}
+                  );
+                })}
               </div>
 
               <button

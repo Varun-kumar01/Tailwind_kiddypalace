@@ -5,6 +5,7 @@ import Header from './Header';
 import Footer from './Footer';
 import { API_BASE_URL } from "./config";
 import { compareProductsForListing } from '../utils/productSorting';
+import { getProductPricing, hasValidSellingPrice } from '../utils/productPricing';
 
 const TrendingProductsPage = () => {
   const navigate = useNavigate();
@@ -64,6 +65,11 @@ const TrendingProductsPage = () => {
   const handleAddToCart = (product) => {
     if (product.stock_quantity <= 0) {
       setMessage('This product is out of stock');
+      setTimeout(() => setMessage(''), 2000);
+      return;
+    }
+    if (!hasValidSellingPrice(product)) {
+      setMessage('This product does not have a valid price');
       setTimeout(() => setMessage(''), 2000);
       return;
     }
@@ -138,9 +144,9 @@ const TrendingProductsPage = () => {
                   onClick={() => handleProductClick(product)}
                 >
                   <div className="relative flex h-[180px] items-center justify-center bg-[#f7f7f7]">
-                    {product.discount_percent > 0 && (
+                    {Number(product.stock_quantity) > 0 && getProductPricing(product).discountPercent > 0 && (
                       <div className="absolute right-2 top-2 z-[6] rounded-full bg-gradient-to-r from-[#f01c71] to-[#ff4b92] px-2 py-1 text-[11px] font-bold leading-none text-white shadow-[0_6px_16px_rgba(240,28,113,0.28)]">
-                        {product.discount_percent}% OFF
+                        {getProductPricing(product).discountPercent}% OFF
                       </div>
                     )}
 
@@ -184,18 +190,18 @@ const TrendingProductsPage = () => {
                     <p className="hidden">{product.description}</p>
                     <div className="mt-auto flex flex-col gap-2">
                       <div className="flex items-center gap-2">
-                        {product.mrp && product.price && Number(product.mrp) > Number(product.price) ? (
+                        {getProductPricing(product).hasDiscount ? (
                           <>
                             <span className="text-base font-bold text-black">
-                              ₹{product.price}
+                              ₹{getProductPricing(product).price}
                             </span>
                             <span className="text-sm text-[#777] line-through">
-                              ₹{product.mrp}
+                              ₹{getProductPricing(product).mrp}
                             </span>
                           </>
                         ) : (
                           <span className="text-base font-bold text-black">
-                            ₹{product.price || product.mrp}
+                            {getProductPricing(product).price === null ? 'Price unavailable' : `₹${getProductPricing(product).price}`}
                           </span>
                         )}
                       </div>
@@ -257,11 +263,11 @@ const TrendingProductsPage = () => {
                               e.stopPropagation();
                               handleAddToCart(product);
                             }}
-                            disabled={product.stock_quantity <= 0}
+                            disabled={product.stock_quantity <= 0 || !hasValidSellingPrice(product)}
                           >
                             {product.stock_quantity <= 0
                               ? 'Out of Stock'
-                              : 'Add to Cart'}
+                              : hasValidSellingPrice(product) ? 'Add to Cart' : 'Price unavailable'}
                           </button>
                         )}
                       </div>

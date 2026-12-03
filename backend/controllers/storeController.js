@@ -1,9 +1,14 @@
 const db = require('../config/db');
 
+const normalizeStoreName = (store) => ({
+  ...store,
+  name: String(store.name || '').replace(/^Kidddy Palace(?=\s|$)/i, 'Kiddy Palace'),
+});
+
 exports.getStores = async (req, res) => {
   try {
     const [rows] = await db.query('SELECT * FROM stores ORDER BY id DESC');
-    res.json({ success: true, stores: rows });
+    res.json({ success: true, stores: rows.map(normalizeStoreName) });
   } catch (err) {
     console.error('Get stores error:', err);
     res.status(500).json({ success: false, message: 'Server error' });
@@ -15,7 +20,7 @@ exports.getStoreById = async (req, res) => {
     const { id } = req.params;
     const [rows] = await db.query('SELECT * FROM stores WHERE id = ?', [id]);
     if (!rows.length) return res.status(404).json({ success: false, message: 'Store not found' });
-    res.json({ success: true, store: rows[0] });
+    res.json({ success: true, store: normalizeStoreName(rows[0]) });
   } catch (err) {
     console.error('Get store by id error:', err);
     res.status(500).json({ success: false, message: 'Server error' });

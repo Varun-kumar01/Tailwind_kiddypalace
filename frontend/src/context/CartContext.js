@@ -6,7 +6,7 @@ import React, {
   useCallback, 
   useRef // ✅ <-- add this import
 } from 'react';
-
+import { getProductPricing } from '../utils/productPricing';
 
 const CartContext = createContext();
 
@@ -79,17 +79,9 @@ useEffect(() => {
         const parsedCart = JSON.parse(savedCart);
         const cartArray = Array.isArray(parsedCart) ? parsedCart : [];
         // Ensure all items have required fields
-        const normalizedCart = cartArray.map(item => ({
-          id: item.id,
-          name: item.name || '',
-          price: Number(item.price) || 0,
-          original_price: Number(item.original_price) || Number(item.price) || 0,
+        const normalizedCart = cartArray.map((item) => ({
+          ...normalizeProduct(item),
           quantity: Number(item.quantity) || 1,
-          image: item.image || item.image_url || item.imageUrl || '',
-          image_url: item.image_url || item.image || item.imageUrl || '',
-          description: item.description || '',
-          age_range: item.age_range || '',
-          stock_quantity: item.stock_quantity || 999,
         }));
         setCartItems(normalizedCart);
       } else {
@@ -155,8 +147,12 @@ useEffect(() => {
   // ✅ Normalize product structure for consistent cart data
   const normalizeProduct = (p) => {
     const id = p.id ?? p.sno ?? p.product_id ?? `${Date.now()}-${Math.random()}`;
-    const price = Number(p.price ?? p.mrp ?? 0) || 0;
-    const originalPrice = Number(p.original_price ?? p.mrp ?? 0) || 0;
+    const { price: safePrice, mrp: safeMrp } = getProductPricing({
+      price: p.price,
+      mrp: p.original_price ?? p.mrp,
+    });
+    const price = safePrice ?? 0;
+    const originalPrice = safeMrp ?? price;
     const resolvedImage =
       getFirstValidImage(p.image) ||
       getFirstValidImage(p.image_url) ||
